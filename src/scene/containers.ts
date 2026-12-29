@@ -126,16 +126,24 @@ export function makeContainer(scene: T.Scene) {
   }
   body.box([-L + 0.02, 0, 0], [0.04, height - 0.02, beam - 0.02], orange)
   body.mount(box, 0.63, 0.07)
-  decal(box, [1.94, 0.366], [-0.15, 0, B + 0.001], (g, w, h) => {
-    g.fillStyle = '#fff8eb'
-    g.font = '700 147px Arial'
-    g.textAlign = 'center'
-    g.fillText('Yusen Logistics', w / 2, h * 0.726, w * 0.997)
+  // Unbranded equipment. Small handling stencils stay legible in the close-up.
+  decal(box, [0.25, 0.14], [-1.58, 0.219, B + 0.001], (g, w, h) => {
+    g.fillStyle = '#f9e7bd'
+    g.fillRect(0, 0, w * 0.6, h)
+    g.fillStyle = '#122a39'
+    for (let i = 0; i < 25; i++) g.fillRect(44 + i * 21, 70, i % 3 ? 11 : 4, 239)
+    g.font = 'bold 120px monospace'
+    g.fillText('130126', 45, 463)
+    g.fillStyle = '#ffc731'
+    g.fillRect(w * 0.7, 0, w * 0.3, w * 0.3)
+    g.fillStyle = '#17252f'
+    g.font = 'bold 220px sans-serif'
+    g.fillText('!', w * 0.81, 235)
   })
   decal(box, [0.24, 0.095], [1.6, 0.244, B + 0.002], (g, w) => {
     g.fillStyle = '#fffae6'
     g.font = 'bold 119px monospace'
-    g.fillText('YLSU  130126', 5, 131, w - 10)
+    g.fillText('130126  7', 5, 131, w - 10)
     g.fillText('42G1', 5, 298)
   })
   const doors = [-1, 1].map((s) => {
@@ -173,7 +181,7 @@ export function makeContainer(scene: T.Scene) {
         (g, w) => {
           g.fillStyle = '#fff4e2'
           g.font = 'bold 142px monospace'
-          g.fillText('YLSU 130126', 5, 162, w - 10)
+          g.fillText('130126  7', 5, 162, w - 10)
           g.fillText('42G1', 5, 336)
           g.font = 'bold 84px monospace'
           ;[

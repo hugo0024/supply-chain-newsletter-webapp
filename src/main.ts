@@ -46,7 +46,7 @@ const portrait = () => innerWidth / innerHeight <= 1.05 || (innerWidth < 761 && 
 const descriptions = [
   'White scale model of a container ship. An orange container sits among white stacks.',
   'A broadside view of the ship with the containers separated into three tiers.',
-  'A single orange Yusen Logistics container lifted from the deck.',
+  'A single orange container lifted from the deck.',
   'The open container reveals a model brake assembly. The cargo is illustrative.',
 ]
 function title() {

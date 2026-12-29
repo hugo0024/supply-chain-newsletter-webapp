@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Assembly, group, clay, cool, pewter, glass, paint, part, pearl, decal } from './model'
+import { Assembly, group, clay, cool, pewter, glass, paint, part, pearl } from './model'
 import { makeStacks } from './containers'
 
 // Keel, bilge, waterline and sheer are faired independently to give the bow
@@ -140,12 +140,6 @@ function buildHull(root: T.Group, a: Assembly) {
     a.rod([-20.86, 6, 0], [-19.7, 4.43, (i - 0.5) * 2.7], 0.019, cool)
   }
   a.box([-20.86, 5.08, 0], [0.22, 1.15, 0.22], clay)
-  decal(root, [9.3, 0.85], [-0.7, 2.1, 3.819], (g, w, h) => {
-    g.fillStyle = '#a2a5a5'
-    g.font = 'bold 91px Arial'
-    g.textAlign = 'center'
-    g.fillText('YUSEN LOGISTICS', w / 2, h * 0.86)
-  })
 }
 function bridge(root: T.Group, a: Assembly) {
   const x = 14.68
