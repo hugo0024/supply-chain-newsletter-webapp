@@ -7,7 +7,7 @@ import { group, paint } from './model'
 // Fit the issue's amount between the two rails, keeping each character on its
 // own pivot so the reveal can play in either direction with the camera.
 export function makeResult(interior: T.Group, amount: string) {
-  const result = group(interior, -0.94, -0.17, 0)
+  const result = group(interior, 1.52, -0.025, 0)
   const font = new Font(bold)
   const face = paint('#fffaf0', 0.39, 0.12)
   const bevel = paint('#94aec7', 0.3, 0.42)
@@ -42,12 +42,12 @@ export function makeResult(interior: T.Group, amount: string) {
   result.scale.setScalar(Math.min(0.22, 0.552 / width))
 
   function pose(progress: number) {
-    const settle = T.MathUtils.smoothstep(progress, 2.55, 3)
+    const settle = T.MathUtils.smoothstep(progress, 1.73, 2)
     result.rotation.y = Math.PI / 2 - 0.145 * settle
     letters.forEach((mesh, i) => {
-      const delay = (0.24 * i) / Math.max(1, letters.length - 1)
-      const travel = 1 - T.MathUtils.smoothstep(progress, 2.24 + delay, 2.755 + delay)
-      mesh.rotation.y = -travel * 1.1
+      const delay = (0.065 * i) / Math.max(1, letters.length - 1)
+      const travel = 1 - T.MathUtils.smoothstep(progress, 1.72 + delay, 1.93 + delay)
+      mesh.rotation.y = -travel * 1.08
       mesh.position.z = -travel * 2.75
       mesh.position.y = -travel * 0.49
     })

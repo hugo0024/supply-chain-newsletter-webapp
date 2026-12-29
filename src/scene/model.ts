@@ -17,10 +17,10 @@ export const orange = '#ff5818'
 export const paint = (color: Paint, roughness = 0.81, metalness = 0.03) =>
   new T.MeshStandardMaterial({ color, roughness, metalness, side: T.FrontSide })
 
-export function part(
+export function part<M extends T.Material>(
   parent: T.Object3D,
   geo: T.BufferGeometry,
-  mat: T.Material,
+  mat: M,
   pos: Point = [0, 0, 0],
 ) {
   const mesh = new T.Mesh(geo, mat)

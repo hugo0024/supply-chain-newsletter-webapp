@@ -19,10 +19,12 @@ const posters = import.meta.glob<string>('./fallback/*.webp', {
 const sheets = [...document.querySelectorAll<HTMLElement>('.chapter')]
 const pointer = $('.pointer')
 const fromURL = () =>
-  Math.max(
-    0,
-    chapters.findIndex((c) => c.id === location.hash.slice(1)),
-  )
+  location.hash === '#result'
+    ? 2
+    : Math.max(
+        0,
+        chapters.findIndex((c) => c.id === location.hash.slice(1)),
+      )
 const clamp = (n: number, a = 0, b = 1) => Math.min(b, Math.max(a, n))
 const curve = (t: number) => t * t * (3 - 2 * t)
 const reducedQuery = matchMedia('(prefers-reduced-motion:reduce)')
@@ -40,35 +42,14 @@ let intro = 0,
   dragging = false,
   active = false
 let motion: { from: number; to: number; start: number; duration: number } | undefined
-let statTime = 0
 let oceanSeconds = 0
 const overlay = () => index.open || reader.open
 const portrait = () => innerWidth / innerHeight <= 1.05 || (innerWidth < 761 && innerHeight > 540)
 const descriptions = [
   'Navy container ship with multicolored cargo and a foaming wake on blue water.',
-  'Looking down the deck toward an orange container in the outer row.',
-  'Close-up of the locking bars and twin doors of the orange container on deck.',
-  `The open container reveals ${issue.outcome.amount} in savings on expedited shipments.`,
+  `An orange container rising across the central aisle displays ${issue.market.volume}${issue.market.unit} ${issue.market.measure} for ${issue.market.place}.`,
+  `At the end of the aisle, open doors reveal ${issue.outcome.amount} saved on expedited shipments.`,
 ]
-function title() {
-  const headline = $('h1')
-  for (const word of headline.querySelectorAll('span')) {
-    const letters = [...word.textContent!]
-    word.replaceChildren(
-      ...letters.map((letter, i) => {
-        const el = document.createElement('i')
-        el.textContent = letter
-        el.style.setProperty('--delay', (i + (word === headline.firstElementChild ? 0 : 6)) * 33 + 'ms')
-        return el
-      }),
-    )
-  }
-}
-function fit() {
-  const node = $('h1')
-  const width = innerWidth - parseFloat(getComputedStyle($('header')).left) * 1.68
-  node.style.setProperty('--width', String(width / node.offsetWidth))
-}
 function grain() {
   const noise = document.createElement('canvas')
   noise.width = noise.height = 168
@@ -89,43 +70,33 @@ function setMotion() {
   }
   schedule()
 }
-function show(n: number, count = false) {
+function show(n: number) {
   for (let i = 0; i < sheets.length; i++) {
     sheets[i].classList.toggle('on', i === n)
     sheets[i].inert = i !== n
   }
-  if (n === 1 && count && !reduced) statTime = performance.now()
-  if (!statTime || reduced) $('.value').textContent = issue.market.volume.toFixed(2)
   $('#announcement').textContent = chapters[n].title
   canvas.setAttribute('aria-label', descriptions[n])
 }
 function nav(n: number) {
   root.dataset.chapter = String(n)
-  root.style.setProperty('--progress', (100 * (n + 1)) / chapters.length + '%')
   $('.counter b').textContent = number(n)
-  for (const button of document.querySelectorAll('nav button, .index-main button')) {
+  for (const button of document.querySelectorAll('[data-goto]:not(.brand)')) {
     if ((button as HTMLElement).dataset.goto === String(n)) button.setAttribute('aria-current', 'step')
     else button.removeAttribute('aria-current')
   }
   const cta = [
-    matchMedia('(pointer:coarse)').matches ? 'Swipe to explore' : 'Scroll to explore',
-    'Follow the cargo',
-    'Open container',
+    matchMedia('(pointer:coarse)').matches ? 'Tap to board' : 'Scroll to board',
+    'Yusen story',
     'Back to cover',
   ][n]
-  $('#prompt span').textContent = cta
-  $('#next').setAttribute(
-    'aria-label',
-    n === 3 ? 'Back to cover' : 'Next chapter, ' + chapters[n + 1].label,
-  )
+  $('#prompt').textContent = cta
+  $('#next').setAttribute('aria-label', cta)
 }
 function backup(n: number) {
   const poster = $('#backup')
   const prefix = './fallback/' + (portrait() ? 'narrow' : 'wide') + '-'
   const url = posters[prefix + n + '.webp']
-  // The still and its sea use identical framing. Text stays between the layers.
-  $('.studio').style.backgroundImage =
-    'url("' + posters[prefix + 'water-' + Math.min(n, 2) + '.webp'] + '")'
   poster.style.backgroundImage = 'url("' + url + '")'
   poster.setAttribute('role', 'img')
   poster.setAttribute('aria-label', descriptions[n])
@@ -142,19 +113,13 @@ function frame(now: number) {
   let needsFrame = false
   if (motion) {
     const t = reduced ? 1 : clamp((now - motion.start) / motion.duration)
-    progress = motion.from + (motion.to - motion.from) * (0.4 * t + 0.6 * curve(t))
-    if (t > 0.61 && !sheets[chapter].classList.contains('on')) show(chapter, true)
+    progress = motion.from + (motion.to - motion.from) * curve(t)
+    if (t > 0.75 && !sheets[chapter].classList.contains('on')) show(chapter)
     if (t >= 1) {
       motion = undefined
       progress = chapter
       root.classList.remove('moving')
     } else needsFrame = true
-  }
-  if (statTime) {
-    const q = reduced ? 1 : clamp((now - statTime) / 1060)
-    $('.value').textContent = (issue.market.volume * (1 - (1 - q) ** 4)).toFixed(2)
-    if (q >= 1) statTime = 0
-    else needsFrame = true
   }
   let glide = 0
   if (intro > 0 && !reduced) {
@@ -167,7 +132,7 @@ function frame(now: number) {
   yaw += (desiredYaw - yaw) * follow
   pitch += (desiredPitch - pitch) * follow
   if (Math.abs(yaw - desiredYaw) + Math.abs(pitch - desiredPitch) > 0.0004) needsFrame = true
-  if (stage && progress < 3 && !reduced && !overlay()) {
+  if (stage && progress < 2 && !reduced && !overlay()) {
     oceanSeconds += dt / 1000
     needsFrame = true
   }
@@ -216,7 +181,7 @@ function jump(n: number, write = true) {
       from,
       to: n,
       start: performance.now(),
-      duration: length > 1.15 ? 1000 + length * 835 : Math.max(from, n) > 2 ? 2250 : 1950,
+      duration: length > 1.15 ? 3150 : Math.max(from, n) > 1 ? 2360 : 1770,
     }
   }
   schedule()
@@ -260,8 +225,7 @@ document.addEventListener('click', (event) => {
   else if (button.id === 'contents') {
     resetPointer()
     index.showModal()
-  } else if (button.id === 'previous' && !motion) jump(chapter - 1)
-  else if (button.id === 'sound') {
+  } else if (button.id === 'sound') {
     const on = sound.toggle()
     button.setAttribute('aria-pressed', String(on))
     $('#sound span').textContent = on ? 'on' : 'off'
@@ -288,7 +252,7 @@ document.addEventListener('keydown', (event) => {
     PageUp: -1,
   }
   if (event.key === 'Home') jump(0)
-  else if (event.key === 'End') jump(3)
+  else if (event.key === 'End') jump(chapters.length - 1)
   else if (step[event.key]) {
     event.preventDefault()
     if (!motion) jump(chapter + step[event.key])
@@ -323,10 +287,12 @@ root.addEventListener(
 
 let startPoint: { x: number; y: number; id: number; object: boolean } | undefined
 function onModel(x: number, y: number) {
-  const center = portrait() ? [0.522, 0.627, 0.65, 0.65][chapter] : [0.54, 0.657, 0.52, 0.52][chapter]
-  const left = portrait() ? 0.04 : [0.105, 0.07, 0.48, 0.47][chapter]
-  const extent = chapter >= 2 ? (portrait() ? 0.17 : 0.31) : portrait() ? 0.149 : 0.204
-  return x > left && x < 0.93 && Math.abs(y - center) < extent
+  const narrow = portrait()
+  return (
+    x > (narrow ? 0.04 : 0.41) &&
+    x < 0.98 &&
+    Math.abs(y - (narrow ? 0.68 : 0.51)) < (narrow ? 0.18 : 0.26)
+  )
 }
 root.addEventListener('pointerdown', (e) => {
   if (
@@ -372,7 +338,7 @@ root.addEventListener('pointerup', (e) => {
     dy = e.clientY - startPoint.y
   if (!dragging && Math.abs(dy) > 34 && Math.abs(dy) > Math.abs(dx)) jump(chapter - Math.sign(dy))
   else if (!dragging && startPoint.object && Math.hypot(dx, dy) < 6) {
-    if (chapter === 3) read()
+    if (chapter === chapters.length - 1) read()
     else advance()
   }
   startPoint = undefined
@@ -393,7 +359,6 @@ reducedQuery.addEventListener('change', () => {
   setMotion()
 })
 function resize() {
-  fit()
   if (stage) stage.resize()
   else if (active) backup(chapter)
   schedule()
@@ -416,11 +381,8 @@ canvas.addEventListener('webglcontextrestored', () => location.reload())
 
 async function init() {
   grain()
-  title()
   nav(chapter)
-  fit()
   setMotion()
-  document.fonts.ready.then(fit)
   show(chapter)
   const gl =
     window.WebGL2RenderingContext &&

@@ -23,32 +23,26 @@ export function mount(target: HTMLElement) {
     <div class="studio" aria-hidden="true"></div>
     <div class="slides">
       <article id="cover" class="chapter" aria-label="Cover">
-        <h1 aria-label="${e(issue.name)}"><span>SUPPLY</span> <span>CHAIN</span></h1>
-        <div class="edition">${kicker('Weekly  /  Issue ' + issue.issueNumber)}<time class="mono">${e(issue.date)}</time></div>
-        <p class="standfirst">${lines(issue.cover)}</p>
+        <div class="copy">
+          ${kicker(issue.edition + '  /  ' + issue.date)}
+          <h1 aria-label="${e(issue.name)}">${lines(issue.name.replace(/ (\S+)$/, '\n$1'))}</h1>
+          <p>${e(issue.cover)}</p>
+        </div>
       </article>
       <article id="market" class="chapter" aria-label="Market news" inert>
-        <div class="market-title">${kicker(issue.market.category)}<h2>${lines(issue.market.title)}</h2></div>
-        <div class="market-stat">
-          <div class="measure"><span class="value">${issue.market.volume.toFixed(2)}</span>${e(issue.market.unit)}</div>
-          <p>${e(issue.market.measure)}</p><div class="change">${icon('M5 19 19 5 M5 5H19V19')} ${e(issue.market.comparison)}</div>
+        <div class="copy">
+          ${kicker(issue.market.category)}
+          <h2>${lines(issue.market.title)}</h2>
+          <p>${e(issue.market.place)}’s port handled ${issue.market.volume.toFixed(2)} million ${e(issue.market.measure)}s in ${e(issue.market.year)}, ${e(issue.market.comparison)}.</p>
+          ${read(e(issue.market.link))}
         </div>
-        <div class="market-more">${read(e(issue.market.link))}</div>
       </article>
       <article id="story" class="chapter" aria-label="Yusen story" inert>
         <div class="copy">
-          ${kicker('Customer story  /  ' + issue.customer.industry)}
+          ${kicker('Yusen story  /  ' + issue.customer.industry)}
           <h2>${lines(issue.customer.title)}</h2>
           <p>${e(issue.customer.summary)}</p>
           ${read('Read the story')}
-        </div>
-      </article>
-      <article id="result" class="chapter" aria-label="The result" inert>
-        <div class="copy">
-          ${kicker('The result  /  ' + issue.customer.industry)}
-          <h2>${lines(issue.outcome.title)}</h2>
-          <p>${e(issue.outcome.summary)}</p>
-          ${read('How it worked')}
         </div>
       </article>
     </div>
@@ -64,11 +58,10 @@ export function mount(target: HTMLElement) {
       </div>
     </header>
     <footer>
-      <button id="prompt" class="mono" data-next><i></i><span>Scroll to explore</span></button>
-      <div class="controls">
-        <span class="counter mono"><b>01</b><i></i><span>04</span></span>
-        <button id="previous" class="round" aria-label="Previous chapter">${arrow}</button>
-        <button id="next" class="round" data-next aria-label="Next chapter">${arrow}${restart}</button>
+      <button id="next" data-next><span class="round">${arrow}${restart}</span><span id="prompt">Scroll to board</span></button>
+      <div class="counter mono"><b>01</b>
+        <div class="steps">${chapters.map((c, i) => `<button type="button" data-goto="${i}" aria-label="${e(c.label)}"></button>`).join('')}</div>
+        <span>${number(chapters.length - 1)}</span>
       </div>
     </footer>
     <span id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></span>
@@ -95,7 +88,13 @@ export function mount(target: HTMLElement) {
 }
 
 export function fillArticle(chapter: number) {
-  const story: Article = [issue.market, issue.customer, issue.outcome][chapter - 1].article
+  const story: Article =
+    chapter === 1
+      ? issue.market.article
+      : {
+          ...issue.customer.article,
+          sections: [...issue.customer.article.sections, ...issue.outcome.article.sections],
+        }
   document.querySelector('.reader-bar .mono')!.textContent =
     number(chapter) + '   /   ' + chapters[chapter].label
   const body = document.querySelector<HTMLElement>('.reading')!
@@ -104,6 +103,6 @@ export function fillArticle(chapter: number) {
     <p class="lead">${e(story.intro)}</p>
     ${story.sections.map((s) => `<h3>${e(s.label)}</h3><p>${e(s.text)}</p>`).join('')}
     <div class="credit">${story.url ? `<a href="${e(story.url)}" target="_blank" rel="noopener noreferrer">${e(story.credit)} ↗</a>` : e(story.credit)}</div>
-    <button class="continue" data-goto="${(chapter + 1) % chapters.length}">${chapter === 3 ? 'Back to cover' : chapters[chapter + 1].label} ${icon('M3 12h18m-8-8 8 8-8 8')}</button>`
+    <button class="continue" data-goto="${(chapter + 1) % chapters.length}">${chapter === chapters.length - 1 ? 'Back to cover' : chapters[chapter + 1].label} ${icon('M3 12h18m-8-8 8 8-8 8')}</button>`
   body.scrollTop = 0
 }

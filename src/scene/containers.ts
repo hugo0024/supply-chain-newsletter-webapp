@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { deckX, deckY } from './market'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import {
   Assembly,
@@ -25,9 +26,17 @@ const pitch = 3.723
 const location = (bay: number, row: number, tier: number): Point => [
   bay === 8 ? 18.53 : -14.92 + bay * pitch,
   4.102 + H + tier * (height + 0.023),
-  row * (beam + 0.032),
+  row * (beam + 0.032) + Math.sign(row) * 0.156,
 ]
-const featured = location(4, 4, 2)
+const featured: Point = [deckX(0.35) + L, deckY(5.71), 0]
+
+// Bridge the two facing end rails in bays 2 and 3. Derive both the top
+// surface and the seam from the same slots as the instanced containers.
+export function liftSeat(): Point {
+  const [aft, y, z] = location(2, 2, 2)
+  const [fore] = location(3, 2, 2)
+  return [(aft + fore) / 2, y + H, z]
+}
 
 // Derive the paint from the actual slot. The ends, roof and ribs are instanced
 // separately, and their instance indices differ when a box is missing.
@@ -46,11 +55,6 @@ const palette = [
   '#1d5581',
 ]
 function slotColor([x, y, z]: Point) {
-  // Darker neighbors frame the orange container as the camera comes down the row.
-  if (Math.abs(x) < 4 && z > 1.9 && y > 5) {
-    if (z < 2.6) return new T.Color(x < -1 ? '#12677b' : '#164675')
-    return new T.Color(y > 6 ? '#1a5782' : '#143c5d')
-  }
   if (x < -14 && y > 5) {
     const bows = ['#145783', '#184676', '#d47835', '#148096', '#e76c23', '#155375', '#263d5d']
     return new T.Color(bows[Math.round(z / (beam + 0.032)) + 3])
@@ -61,8 +65,7 @@ function slotColor([x, y, z]: Point) {
 }
 function layers(bay: number, row: number) {
   if (bay === 8 || bay === 0) return 2
-  if ((bay === 2 || bay === 3) && row === 4) return 2
-  if (bay === 4 && row >= 2) return 3
+  if (bay === 2 || bay === 3 || (row === 1 && bay === 4)) return 3
   return (bay * 3 + (row + 5) * 5) % 11 < 2 ? 2 : 3
 }
 
@@ -120,7 +123,7 @@ export function makeStacks(ship: T.Group) {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.83 })
   const stack: Point[] = [],
     outer: Point[] = [],
-    labeled: Point[] = [],
+    inner: Point[] = [],
     roofs: Point[] = [],
     locks: Point[] = []
   const feet = new Assembly()
@@ -130,18 +133,16 @@ export function makeStacks(ship: T.Group) {
         n = bay === 0 || end ? 3 : 4
       if (!tier) {
         const [x] = location(bay, 0, 0)
-        feet.box([x, 4.008, 0], [3.68, 0.175, n * 1.54 + 0.84], pewter)
-        feet.box([x, 4.099, 0], [3.68, 0.033, n * 1.54 + 0.86], '#445668')
+        feet.box([x, 4.008, 0], [3.68, 0.175, n * 1.54 + 1.08], pewter)
+        feet.box([x, 4.099, 0], [3.68, 0.033, n * 1.54 + 1.09], '#445668')
       }
       if ((end || bay === 0) && tier === 2) continue
       for (let row = -n; row <= n; row++) {
-        if (tier >= layers(bay, row) || (tier === 2 && bay === 4 && row === 4)) continue
+        if (!row || tier >= layers(bay, row)) continue
         const at = location(bay, row, tier)
         stack.push(at)
-        if (row === n || tier >= layers(bay, row + 1)) {
-          outer.push(at)
-          if (bay !== 3 || row !== 3 || tier !== 2) labeled.push(at)
-        }
+        if (row === n || row === -1 || tier >= layers(bay, row + 1)) outer.push(at)
+        if (row === -n || row === 1 || tier >= layers(bay, row - 1)) inner.push(at)
         if (tier === layers(bay, row) - 1) roofs.push(at)
         if (bay <= 1 || end || tier >= layers(bay - 1, row)) locks.push(at)
       }
@@ -150,15 +151,26 @@ export function makeStacks(ship: T.Group) {
   // The stowed containers are stationary throughout the flight. Batch like parts across bays.
   instance(ship, sides, mat, stack)
   instance(ship, ribs, mat, outer)
-  instance(ship, marks, mat, labeled, false)
+  instance(ship, marks, mat, outer, false)
+  instance(ship, ribs.clone().rotateY(Math.PI), mat, inner)
   instance(ship, endLocks, mat, locks, false)
   instance(ship, tops, mat, roofs)
+  // Stow the customer container on a navy box at the far end of the aisle.
+  feet.box([featured[0], 4.61, 0], [length, 1.02, 1.02], '#133455')
+  for (const s of [-1, 1]) {
+    const x = featured[0] - L
+    feet.box([x, 4.61, s * 0.245], [0.04, 0.97, 0.473], '#1d5076')
+    for (const z of [0.09, 0.403])
+      feet.rod([x - 0.032, 4.17, z * s], [x - 0.032, 5.06, z * s], 0.014, pewter)
+    feet.box([x - 0.046, 4.44, s * 0.13], [0.03, 0.046, 0.127], cool)
+  }
   feet.mount(ship)
 }
 
 export function makeContainer(scene: T.Scene) {
   const box = group(scene, ...featured)
-  box.rotation.y = Math.PI // The doors face the bow, along the open lane on the top tier.
+  box.rotation.y = Math.PI
+  box.scale.set(1, 1.36, 1.39)
   const body = new Assembly()
   const paprika = '#df4215'
   for (const sign of [-1, 1]) {

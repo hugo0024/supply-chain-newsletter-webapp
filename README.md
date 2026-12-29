@@ -2,9 +2,9 @@
 
 # Supply Chain Weekly
 
-Yusen Logistics’ sample newsletter pairs a market update with a customer story. The camera flies over the bow, follows the orange container along the deck and passes through its doors to reveal the savings figure in 3D.
+Yusen Logistics’ sample newsletter pairs a market update with a customer story. The camera flies over the bow to a crosswise orange container displaying the port figures. It then travels underneath the lift and down the center aisle, where a second container opens to reveal the freight savings.
 
-The `voyage` branch adds a navy hull, colored cargo and a moving sea to the same issue as `main`. Both versions keep operator branding off the vessel. The water in [src/scene/ocean.ts](src/scene/ocean.ts) shares the ship camera and can animate independently of the model. The still views in [src/fallback](src/fallback) pair a transparent ship with its matching sea for browsers without WebGL 2.
+The `voyage` branch adds a navy hull, colored cargo and a moving sea to the same issue as `main`. Both versions keep operator branding off the vessel. The water in [src/scene/ocean.ts](src/scene/ocean.ts) shares the ship camera and can animate independently of the model. The still views in [src/fallback](src/fallback) combine the ship and sea into one image per chapter for browsers without WebGL 2.
 
 ## Open the issue
 
@@ -21,19 +21,19 @@ npm run dev
 
 ## Prepare the next issue
 
-1. In [src/issue.ts](src/issue.ts), update the issue number, date, edition and two cover lines. Put `\n` where a headline should break.
-2. Update `market` with a short headline, a number and unit, the comparison, the report text and its source URL. The count animates to two decimal places.
-3. Update `customer` and `outcome` with the industry, problem, result and source credits. Keep the outcome figure short enough to fit the headline. Longer explanations belong in the article sections.
-4. Run the local site and check the four chapters in a wide window and a narrow one. Open each article, check its credit and confirm that the cover and closing figures agree.
+1. In [src/issue.ts](src/issue.ts), update the issue number, date, edition and cover summary. Put `\n` where a headline should break.
+2. Update `market` with a short headline, a number and unit, the comparison, the report text and its source URL. The orange container uses the volume, unit, measure, year, country code and place.
+3. Update `customer` and `outcome` with the industry, problem, result and source credits. Use a short amount such as `$1M+` for the reveal. Longer explanations belong in the article sections.
+4. Run the local site and check the three chapters in a wide window and a narrow one. Open each article, check its credit and confirm that the cover and closing figures agree.
 5. Run `npm run build`. Copy the standalone file to a dated location if you want to keep the previous issue. Each build replaces the contents of `dist/`.
 
-The 3D characters in [src/scene/result.ts](src/scene/result.ts) use `outcome.amount` from the issue. When the amount changes, open `/scripts/result-stills.html` on the local development server and save both downloads in [src/fallback](src/fallback) before building. This keeps the figure up to date for readers without WebGL 2. The export page is only for local development.
+The 3D characters in [src/scene/result.ts](src/scene/result.ts) use `outcome.amount` from the issue. When either figure changes, open `/scripts/result-stills.html` on the local development server and save the updated wide and narrow images in [src/fallback](src/fallback) before building. This keeps the figure up to date for readers without WebGL 2. The export page is only for local development.
 
 ## Explore the scene
 
 Scroll, swipe vertically or use the arrow keys to change chapters. Click or tap the model to advance and drag horizontally to inspect it. Home and End jump to the first and last chapters. The index includes a reduced-motion switch. Sound is opt-in. Escape closes the index or article.
 
-The browser uses WebGL 2 when available. Otherwise it shows a rendered view for each chapter and keeps the articles and navigation accessible. The camera path, lights and timing are in [src/scene/stage.ts](src/scene/stage.ts).
+The browser uses WebGL 2 when available. Otherwise it shows a rendered view for each chapter and keeps the articles and navigation accessible. The camera follows the original motion study in [src/scene/flight.ts](src/scene/flight.ts). The lift in [src/scene/market.ts](src/scene/market.ts) stands on fixed plates that carry the two columns above the roofs. Lighting and door movement are in [src/scene/stage.ts](src/scene/stage.ts).
 
 ## Sample sources
 

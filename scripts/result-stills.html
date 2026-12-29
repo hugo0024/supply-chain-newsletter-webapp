@@ -1,28 +1,67 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <title>Export newsletter result</title>
+  <title>Export newsletter stills</title>
   <style>
-    body { background: #061629; color: white; font: 16px system-ui; margin: 5vw }
-    a { display: inline-block; margin-right: 2rem; color: inherit }
-    canvas { display: block; max-width: 85vw; height: auto; margin-top: 2rem }
+    body {
+      background: #061629;
+      color: white;
+      font: 16px system-ui;
+      margin: 5vw;
+    }
+    section {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.2rem;
+    }
+    a {
+      color: inherit;
+    }
+    img {
+      display: block;
+      max-width: min(85vw, 400px);
+      margin-bottom: 0.6rem;
+    }
+    canvas {
+      position: fixed;
+      left: -3000px;
+      top: 0;
+    }
   </style>
-  <h1>Result stills</h1>
-  <p>Save both files in <code>src/fallback/</code> before building the issue.</p>
+  <h1>Newsletter stills</h1>
+  <p>Save these views in <code>src/fallback/</code> before building the issue.</p>
+  <section></section>
+  <canvas></canvas>
   <script type="module">
     import { makeStage } from '../src/scene/stage.ts'
-
-    // Include space around the figure for cropping between aspect ratios.
-    for (const [name, width, height, zoom] of [['wide', 1800, 1200, 0.82], ['narrow', 840, 1500, 0.84]]) {
-      const link = document.body.appendChild(document.createElement('a'))
-      const canvas = document.body.appendChild(document.createElement('canvas'))
-      canvas.style.cssText = 'max-width:none;width:' + width + 'px;height:' + height + 'px'
-      const stage = makeStage(canvas, true, zoom)
-      stage.render(3, 0, 0)
-      link.href = canvas.toDataURL('image/webp', 0.94)
-      link.download = name + '-3.webp'
-      link.textContent = 'Download ' + link.download
-      canvas.removeAttribute('style')
+    import { chapters } from '../src/issue.ts'
+    const canvas = document.querySelector('canvas')
+    const image = document.createElement('canvas')
+    const ctx = image.getContext('2d')
+    // Allow for cropping on phones, tablets and wide screens.
+    const stage = makeStage(canvas, true, 0.84)
+    for (const [name, width, height] of [
+      ['wide', 1800, 1200],
+      ['narrow', 840, 1500],
+    ]) {
+      image.width = width
+      image.height = height
+      canvas.style.width = width + 'px'
+      canvas.style.height = height + 'px'
+      stage.resize()
+      for (const [index, chapter] of chapters.entries()) {
+        stage.render(index, 0, 0, 4.3)
+        ctx.drawImage(stage.sea, 0, 0, width, height)
+        ctx.drawImage(canvas, 0, 0, width, height)
+        const link = document.createElement('a')
+        link.href = image.toDataURL('image/webp', 0.9)
+        link.download = name + '-' + index + '.webp'
+        const preview = new Image()
+        preview.src = link.href
+        preview.alt = chapter.label
+        link.append(preview, 'Download ' + link.download)
+        document.querySelector('section').append(link)
+      }
     }
   </script>
 </html>

@@ -102,9 +102,7 @@ export function makeOcean(element: HTMLCanvasElement, still: boolean) {
         vec3 ray=normalize(sight);
         float down=max(.025,-ray.y);
         vec2 point=eye.xz+ray.xz*(eye.y/down);
-        float closeUp=smoothstep(1.24,1.97,chapter);
         float t=clock;
-        // As the camera follows the container the water drops out of focus.
         vec2 p=point;
         p.x-=1.45*t;
         vec4 swell=cells(turn*p*.122+vec2(.015,.027)*t);
@@ -127,22 +125,18 @@ export function makeOcean(element: HTMLCanvasElement, still: boolean) {
         vec3 halfSun=normalize(vec3(.56,.66,-.51)-ray);
         float sun=pow(sat(dot(normal,halfSun)),560.);
         color += vec3(.95,.97,.93)*sun*.235;
-        if (chapter<1.94 && down>.06 && abs(point.y)<30. && point.x<65. && point.x>-24.) {
+        if (down>.06 && abs(point.y)<30. && point.x<65. && point.x>-24.) {
           color=wake(color,point,wave,slope.x,t);
         }
         float focus=smoothstep(.06,.4,down);
         float above=smoothstep(.38,.87,screen.y);
         float atFoot=1.-smoothstep(.06,.32,screen.y);
-        float broad=smoothstep(.1,.93,chapter);
         vec3 deep=vec3(.023,.085,.159);
-        color=mix(deep,color, (.18+.82*focus)*(1.-.9*above)*(1.-.9*atFoot));
-        float behindText=1.-smoothstep(.34,.72,screen.x);
-        vec2 back=turn*(screen*vec2(8.,5.)-vec2(t*.062,0.));
-        float surf=cells(back).b*.65+cells(turn*back*3.1).g*.35;
-        vec3 glow=vec3(.045,.25,.38)+vec3(.02,.11,.13)*surf;
-        vec3 distanceBlue=mix(deep,glow,smoothstep(.025,.94,screen.x)*(.55+.47*surf));
-        color=mix(color,mix(distanceBlue,color,.115)*(.48+.52*sin(3.14*screen.y)),closeUp);
-        color=mix(color,deep,.38*behindText*closeUp+.23*broad*smoothstep(.5,.79,screen.y));
+        // Look over the waves to a pale horizon as the lens reaches deck height.
+        float board=smoothstep(.38,.97,chapter);
+        color=mix(deep,color, (.38+.62*focus)*(1.-.52*above)*(1.-.68*atFoot));
+        vec3 sky=mix(vec3(.69,.81,.88),vec3(.09,.28,.45),smoothstep(-.025,.54,ray.y));
+        color=mix(color,sky,board*smoothstep(-.22,.005,ray.y));
         gl_FragColor=vec4(color,1.);
       }
     `,

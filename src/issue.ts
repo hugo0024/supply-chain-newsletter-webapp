@@ -1,4 +1,4 @@
-// Editorial content lives here. The scene is independent of the issue's headlines and data.
+// The articles, lift markings and 3D savings amount share the same issue data.
 export type Article = {
   heading: string
   intro: string
@@ -11,16 +11,19 @@ export const issue = {
   name: 'Supply Chain Weekly',
   issueNumber: '01',
   date: '13 Jan 2026',
-  edition: 'Sample edition',
-  cover: 'A record year for Singapore’s port.\nInside a $1M freight saving.',
+  edition: 'Sample issue',
+  cover: 'Singapore’s port sets a record. An auto supplier saves over $1M on urgent freight.',
   market: {
-    category: 'Ocean freight  /  Singapore',
+    category: 'Market news  /  Ocean',
     link: 'Read the port report',
-    title: 'Singapore’s\nrecord year',
+    title: 'A record year\nfor Singapore',
     volume: 44.66,
     unit: 'M',
-    measure: 'TEUs handled in 2025',
-    comparison: '8.6% more than in 2024',
+    measure: 'TEU',
+    year: '2025',
+    code: 'SG',
+    place: 'Singapore',
+    comparison: 'up 8.6% from the previous year',
     article: {
       heading: 'Singapore’s busiest year in containers',
       intro:
@@ -47,7 +50,7 @@ export const issue = {
     industry: 'Automotive',
     title: 'Supplying\n30 factories',
     summary:
-      'An automotive supplier needed to get parts from Asia to Europe without relying on last-minute air freight.',
+      'By tracking parts from Asia to Europe, an auto supplier saved over US$1 million on urgent freight.',
     article: {
       heading: 'Keeping 30 factories supplied',
       intro:
@@ -71,8 +74,6 @@ export const issue = {
   },
   outcome: {
     amount: '$1M+',
-    title: 'Savings on\nurgent freight',
-    summary: 'Yusen helped planners see which parts were in stock and which were still on the way.',
     article: {
       heading: 'Over US$1 million saved on expedited freight',
       intro:
@@ -103,5 +104,4 @@ export const chapters = [
   { id: 'cover', label: 'Cover', title: issue.name },
   { id: 'market', label: 'Market news', title: issue.market.title },
   { id: 'story', label: 'Yusen story', title: issue.customer.title },
-  { id: 'result', label: 'The result', title: issue.outcome.article.heading },
 ]
