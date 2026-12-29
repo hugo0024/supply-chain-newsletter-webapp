@@ -20,7 +20,7 @@ export const number = (n: number) => String(n + 1).padStart(2, '0')
 export function mount(target: HTMLElement) {
   target.innerHTML = `
   <div id="stage" data-chapter="0">
-    <div class="studio" aria-hidden="true"><div class="light"></div></div>
+    <div class="studio" aria-hidden="true"></div>
     <div class="slides">
       <article id="cover" class="chapter" aria-label="Cover">
         <h1 aria-label="${e(issue.name)}"><span>SUPPLY</span> <span>CHAIN</span></h1>
@@ -53,7 +53,7 @@ export function mount(target: HTMLElement) {
         </div>
       </article>
     </div>
-    <canvas id="model" role="img" aria-label="Matte white cargo ship with an orange container" data-interactive></canvas>
+    <canvas id="model" role="img" aria-label="Navy cargo ship at sea with multicolored containers" data-interactive></canvas>
     <div id="backup" aria-hidden="true"></div>
     <div class="grain" aria-hidden="true"></div>
     <header>

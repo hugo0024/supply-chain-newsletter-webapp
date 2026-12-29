@@ -22,11 +22,42 @@ const L = length / 2,
   B = beam / 2
 const pitch = 3.723
 const location = (bay: number, row: number, tier: number): Point => [
-  -14.02 + bay * pitch,
+  bay === 8 ? 18.53 : -14.92 + bay * pitch,
   4.102 + H + tier * (height + 0.023),
   row * (beam + 0.032),
 ]
 export const featured = location(4, 4, 2)
+
+// Derive the paint from the actual slot. The ends, roof and ribs are instanced
+// separately, and their instance indices differ when a box is missing.
+const palette = [
+  '#194875',
+  '#e55721',
+  '#174362',
+  '#148698',
+  '#c64320',
+  '#275d8c',
+  '#ef802a',
+  '#163653',
+  '#269496',
+  '#e9af4f',
+  '#c7d1ca',
+  '#1d5581',
+]
+function slotColor([x, y, z]: Point) {
+  if (x < -14 && y > 5) {
+    const bows = ['#145783', '#184676', '#d47835', '#148096', '#e76c23', '#155375', '#263d5d']
+    return new T.Color(bows[Math.round(z / (beam + 0.032)) + 3])
+  }
+  const seed = Math.sin(x * 7.41 + y * 19.72 + z * 43.43) * 3415.23
+  const idx = Math.floor((seed - Math.floor(seed)) * palette.length)
+  return new T.Color(palette[idx]).multiplyScalar(1.08)
+}
+function layers(bay: number, row: number) {
+  if (bay === 8 || bay === 0) return 2
+  if (bay === 4 && row >= 2) return 3
+  return (bay * 3 + (row + 5) * 5) % 11 < 2 ? 2 : 3
+}
 
 function crates() {
   const body = new Assembly()
@@ -47,19 +78,38 @@ function crates() {
   for (let i = -15; i <= 15; i++) roof.box([i * 0.11, H - 0.012, 0], [0.054, 0.02, beam - 0.145], pearl)
   return [body.geometry(), ribs.geometry(), roof.geometry()]
 }
-function instance(parent: T.Group, geo: T.BufferGeometry, mat: T.Material, locations: Point[]) {
+function instance(
+  parent: T.Group,
+  geo: T.BufferGeometry,
+  mat: T.Material,
+  locations: Point[],
+  paintBySlot = true,
+) {
   const mesh = new T.InstancedMesh(geo, mat, locations.length)
   const m = new T.Matrix4()
   locations.forEach((v, i) => {
     mesh.setMatrixAt(i, m.makeTranslation(...v))
-    const brightness = 0.94 + 0.058 * Math.cos(4.2 * i + v[0])
-    mesh.setColorAt(i, new T.Color(brightness, brightness, brightness))
+    if (paintBySlot) mesh.setColorAt(i, slotColor(v))
   })
   mesh.castShadow = mesh.receiveShadow = true
   parent.add(mesh)
 }
 export function makeStacks(ship: T.Group) {
   const [sides, ribs, tops] = crates()
+  const bars = new Assembly()
+  for (const k of [-1, 1]) {
+    for (const inset of [0.087, 0.272]) {
+      bars.box([-L - 0.023, 0, inset * k], [0.018, 0.684, 0.017], '#9aabb2')
+      bars.box([-L - 0.033, -0.093, inset * k], [0.018, 0.034, 0.074], '#cfd5d1')
+    }
+  }
+  bars.box([-L - 0.02, 0.129, 0.174], [0.018, 0.064, 0.085], '#ffbf42')
+  const endLocks = bars.geometry()
+  const stencil = new Assembly()
+  stencil.box([1.51, 0.244, B + 0.006], [0.195, 0.04, 0.01], '#e6ebdf')
+  stencil.box([1.48, 0.191, B + 0.006], [0.132, 0.024, 0.01], '#e6ebdf')
+  stencil.box([-1.63, 0.224, B + 0.006], [0.082, 0.081, 0.01], '#fbe1a6')
+  const marks = stencil.geometry()
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.83 })
   const tierGroups: T.Group[] = []
   const feet = new Assembly()
@@ -76,18 +126,21 @@ export function makeStacks(ship: T.Group) {
       if (!tier) {
         const [x] = location(bay, 0, 0)
         feet.box([x, 4.008, 0], [3.68, 0.175, n * 1.54 + 0.84], pewter)
-        feet.box([x, 4.099, 0], [3.68, 0.033, n * 1.54 + 0.86], clay)
+        feet.box([x, 4.099, 0], [3.68, 0.033, n * 1.54 + 0.86], '#445668')
       }
       if ((end || bay === 0) && tier === 2) continue
       for (let row = -n; row <= n; row++) {
-        if (tier === 2 && bay === 4 && row === 4) continue
+        if (tier >= layers(bay, row) || (tier === 2 && bay === 4 && row === 4)) continue
         const at = location(bay, row, tier)
         stack.push(at)
-        if (row === n || (tier === 2 && bay === 4 && row === 3)) outer.push(at)
-        if (tier === 2 || ((bay === 0 || end) && tier === 1)) roofs.push(at)
+        if (row === n || tier >= layers(bay, row + 1) || (tier === 2 && bay === 4 && row === 3))
+          outer.push(at)
+        if (tier === layers(bay, row) - 1) roofs.push(at)
       }
       instance(bayRoot, sides, mat, stack)
       instance(bayRoot, ribs, mat, outer)
+      instance(bayRoot, marks, mat, outer, false)
+      if (bay === 0 || bay === 1 || bay === 8) instance(bayRoot, endLocks, mat, stack, false)
       if (roofs.length) instance(bayRoot, tops, mat, roofs)
     }
   }

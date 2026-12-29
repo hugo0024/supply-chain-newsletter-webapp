@@ -6,7 +6,6 @@ import {
   part,
   paint,
   cool,
-  clay,
   pearl,
   pewter,
   glass,
@@ -19,10 +18,12 @@ export function makeCargo(container: T.Group, end: number) {
   const pallet = group(container, end - 0.44, -0.336, 0)
   const planks = new Assembly()
   for (let i = -1; i < 2; i++) {
-    planks.box([0, 0.01, i * 0.23], [0.574, 0.017, 0.086], cool)
-    for (let j = -1; j < 2; j++) planks.box([j * 0.247, 0.035, i * 0.23], [0.075, 0.047, 0.086], clay)
+    planks.box([0, 0.01, i * 0.23], [0.574, 0.017, 0.086], '#a07752')
+    for (let j = -1; j < 2; j++)
+      planks.box([j * 0.247, 0.035, i * 0.23], [0.075, 0.047, 0.086], '#be9161')
   }
-  for (let i = -3; i <= 3; i++) planks.box([i * 0.085, 0.067, 0], [0.076, 0.017, 0.61], pearl)
+  for (let i = -3; i <= 3; i++)
+    planks.box([i * 0.085, 0.067, 0], [0.076, 0.017, 0.61], i % 2 ? '#d8b484' : '#dbab78')
   for (const s of [-1, 1]) planks.box([-0.065, 0.121, s * 0.118], [0.163, 0.089, 0.063], pewter)
   planks.mount(pallet)
   const hub = group(pallet, -0.056, 0.353, 0)

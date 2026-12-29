@@ -1,6 +1,11 @@
 import * as T from 'three'
-import { Assembly, group, clay, cool, pewter, glass, paint, part, pearl } from './model'
+import { Assembly, group, clay, cool, pewter, paint, part, pearl, orange } from './model'
 import { makeStacks } from './containers'
+
+const hull = '#102c47',
+  glass = '#15354d',
+  deckPaint = '#657d82'
+export const waterline = 1.16
 
 // Keel, bilge, waterline and sheer are faired independently to give the bow
 // its flare and keep the parallel mid-body flat under the container bays.
@@ -21,12 +26,9 @@ const stations = [
   [19.75, 0.09, 21.46, 2.7, 3.91],
 ]
 const curves = [
-  [0.025, 0, 0.74],
-  [0.065, 0.015, 0.86],
-  [0.18, 0.027, 0.945],
-  [0.46, 0.067, 0.992],
-  [1, 0.165, 1],
-  [2, 0.46, 1],
+  [waterline, 0.21, 1],
+  [1.85, 0.414, 1],
+  [1.93, 0.44, 1],
   [3.2, 0.8, 1],
   [4, 1, 1],
 ].map(
@@ -36,7 +38,7 @@ const curves = [
         ([x, z, topX, topZ, top]) =>
           new T.Vector3(
             T.MathUtils.lerp(x, topX, f),
-            (top * height) / 4,
+            T.MathUtils.lerp(waterline, top, (height - waterline) / (4 - waterline)),
             T.MathUtils.lerp(z, topZ, f) * r,
           ),
       ),
@@ -66,24 +68,26 @@ function strip(parent: T.Object3D, points: T.Vector3[][], color: string) {
 function buildHull(root: T.Group, a: Assembly) {
   const shell = curves.map((c) => c.getPoints(156))
   const flip = (v: T.Vector3) => new T.Vector3(v.x, v.y, -v.z)
-  strip(root, shell, clay)
-  strip(
-    root,
-    shell.map((r) => r.map(flip).reverse()),
-    clay,
-  )
+  // Cut the hull at its loaded draft and lay the paint bands along its curves.
+  for (let i = 0; i < shell.length - 1; i++) {
+    const strake = [shell[i], shell[i + 1]]
+    const color = i === 0 ? '#cd361d' : i === 1 ? '#fa5727' : hull
+    strip(root, strake, color)
+    strip(
+      root,
+      strake.map((row) => row.map(flip).reverse()),
+      color,
+    )
+    strip(
+      root,
+      strake.map((row) => [flip(row.at(-1)!), row.at(-1)!]),
+      color,
+    )
+  }
   const top = shell[shell.length - 1]
   const bottom = shell[0]
-  strip(root, [top, top.map(flip)], cool)
-  strip(root, [bottom.map(flip), bottom], pewter)
-  strip(
-    root,
-    shell.map((row) => [flip(row.at(-1)!), row.at(-1)!]),
-    clay,
-  )
-  // Rounded bulb and its stem.
-  const bulb = part(root, new T.SphereGeometry(1, 32, 16), paint(clay), [-19.05, 0.6, 0])
-  bulb.scale.set(2.89, 0.59, 0.76)
+  strip(root, [top, top.map(flip)], deckPaint)
+  strip(root, [bottom.map(flip), bottom], hull)
   const band = top.map((p) => p.clone().add(new T.Vector3(0, 0.09, 0)))
   for (const f of [1, -1]) {
     const side = (v: T.Vector3) => new T.Vector3(v.x, v.y, v.z * f)
@@ -100,9 +104,9 @@ function buildHull(root: T.Group, a: Assembly) {
     for (let i = 0; i < 10; i++) {
       const x = -13.95 + 3.85 * i
       if (x > 19) break
-      a.box([x, 3.61, 3.805 * f], [0.35, 0.14, 0.072], pewter)
+      a.box([x, 3.61, 3.805 * f], [0.35, 0.14, 0.072], '#061522')
       a.box([x, 3.7, 3.833 * f], [0.4, 0.035, 0.1], pearl)
-      a.box([x, 3.05, 3.81 * f], [0.08, 0.075, 0.073], cool)
+      a.box([x, 3.05, 3.81 * f], [0.08, 0.075, 0.073], '#7e92a0')
     }
     for (const t of [0.064, 0.085, 0.106, 0.127, 0.162, 0.187, 0.225, 0.85, 0.87, 0.895, 0.918, 0.935]) {
       const p = deck.getPoint(t),
@@ -119,18 +123,19 @@ function buildHull(root: T.Group, a: Assembly) {
     for (let i = 0; i < 3; i++) {
       const x = -19.75 + i * 1.36,
         y = 4.44 - i * 0.128
-      a.box([x, y, 0.94 * f], [0.77, 0.16, 0.82], pewter)
-      a.rod([x, y + 0.29, 0.58 * f], [x, y + 0.29, 1.3 * f], 0.18, clay)
+      a.box([x, y, 0.94 * f], [0.77, 0.16, 0.82], hull)
+      a.rod([x, y + 0.29, 0.58 * f], [x, y + 0.29, 1.3 * f], 0.18, glass)
       for (let k = 0; k < 3; k++) {
         a.rod([x, y + 0.29, (0.6 + k * 0.3) * f], [x, y + 0.29, (0.66 + k * 0.3) * f], 0.28, pearl)
       }
-      a.box([x, y + 0.12, (1.97 + 0.33 * i) * f], [0.57, 0.2, 0.32], clay)
+      a.box([x, y + 0.12, (1.97 + 0.33 * i) * f], [0.57, 0.2, 0.32], i === 2 ? orange : pewter)
     }
     for (const x of [-12, -4, 4, 12]) {
       a.box([x, 4.14, 3.65 * f], [0.115, 0.45, 0.125], cool)
     }
-    for (let i = 0; i < 14; i++)
-      a.box([-12.53, 0.4 + i * 0.14, 3.793 * f], [i % 2 ? 0.065 : 0.14, 0.029, 0.046], pewter)
+    for (const x of [-12.53, 8.61])
+      for (let i = 0; i < 12; i++)
+        a.box([x, waterline + 0.08 + i * 0.14, 3.797 * f], [i % 2 ? 0.065 : 0.14, 0.029, 0.046], pearl)
   }
   a.rod([-20.86, 4.48, 0], [-20.86, 7.27, 0], 0.061, pearl)
   a.rod([-20.86, 6.45, -0.63], [-20.86, 6.45, 0.63], 0.045, pearl)
@@ -161,7 +166,7 @@ function bridge(root: T.Group, a: Assembly) {
     }
   }
   for (const f of [-1, 1]) {
-    a.soft([x, 6.19, 3.09 * f], [1.94, 0.59, 0.46], 0.215, pearl)
+    a.soft([x, 6.19, 3.09 * f], [1.94, 0.59, 0.46], 0.215, orange)
     a.box([x - 1.01, 6.25, 3.03 * f], [0.1, 1.16, 0.11], cool)
     a.box([x + 1.01, 6.25, 3.03 * f], [0.1, 1.16, 0.11], cool)
     a.rod([x - 0.36, 7.43, 2.53 * f], [x - 1.04, 9.04, 3.78 * f], 0.075, pearl)
@@ -175,10 +180,10 @@ function bridge(root: T.Group, a: Assembly) {
     for (const f of [-1, 1]) a.box([x - 1.63 + i * 0.453, 9.5, 3.74 * f], [0.055, 0.8, 0.045], pearl)
   a.box([x - 0.68, 9.96, 0], [2.43, 0.155, 7.86], pearl)
   a.box([x - 0.68, 10.08, 0], [2.1, 0.12, 7.56], clay)
-  a.soft([x + 1.17, 9.21, 0], [1.28, 2.55, 2.23], 0.14, pearl)
-  a.soft([x + 1.17, 10.51, 0], [1.24, 0.2, 2.17], 0.05, pewter)
+  a.soft([x + 1.24, 9.72, 0], [1.47, 3.32, 2.23], 0.1, '#f35c21')
+  a.soft([x + 1.24, 11.31, 0], [1.47, 0.46, 2.23], 0.07, hull)
   for (let i = 0; i < 4; i++)
-    a.rod([x + 1.1, 10.44, (i - 1.5) * 0.44], [x + 1.1, 10.93, (i - 1.5) * 0.44], 0.165, glass)
+    a.rod([x + 1.1, 11.44, (i - 1.5) * 0.44], [x + 1.1, 11.81, (i - 1.5) * 0.44], 0.165, glass)
   for (const sign of [-1, 1]) {
     a.rod([x - 0.32, 10.1, 2.68 * sign], [x - 0.32, 10.84, 2.68 * sign], 0.067, pewter)
     part(root, new T.SphereGeometry(0.275, 18, 12), paint(pearl), [x - 0.32, 10.83, 2.68 * sign])

@@ -4,6 +4,8 @@
 
 Yusen Logistics’ sample newsletter pairs a market update with a customer story. One continuous Three.js scene follows a container from the ship to its cargo.
 
+The `voyage` branch adds a navy hull, colored cargo and a moving sea to the same issue as `main`. Both versions keep operator branding off the vessel. The water in [src/scene/ocean.ts](src/scene/ocean.ts) shares the ship camera and can animate independently of the model. The still views in [src/fallback](src/fallback) pair a transparent ship with its matching sea for browsers without WebGL 2.
+
 ## Open the issue
 
 For an offline review, open `dist/Supply-Chain-Weekly.html` directly in a browser after building. The file includes the scripts, fonts, logo and fallback images. Only the link to the original news report needs an internet connection.

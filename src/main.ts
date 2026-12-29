@@ -41,10 +41,11 @@ let intro = 0,
   active = false
 let motion: { from: number; to: number; start: number; duration: number } | undefined
 let statTime = 0
+let oceanSeconds = 0
 const overlay = () => index.open || reader.open
 const portrait = () => innerWidth / innerHeight <= 1.05 || (innerWidth < 761 && innerHeight > 540)
 const descriptions = [
-  'White scale model of a container ship. An orange container sits among white stacks.',
+  'Navy container ship with multicolored cargo and a foaming wake on blue water.',
   'A broadside view of the ship with the containers separated into three tiers.',
   'A single orange container lifted from the deck.',
   'The open container reveals a model brake assembly. The cargo is illustrative.',
@@ -120,7 +121,11 @@ function nav(n: number) {
 }
 function backup(n: number) {
   const poster = $('#backup')
-  const url = posters['./fallback/' + (portrait() ? 'narrow' : 'wide') + '-' + n + '.webp']
+  const prefix = './fallback/' + (portrait() ? 'narrow' : 'wide') + '-'
+  const url = posters[prefix + n + '.webp']
+  // The still and its sea use identical framing. Text stays between the layers.
+  $('.studio').style.backgroundImage =
+    'url("' + posters[prefix + 'water-' + Math.min(n, 2) + '.webp'] + '")'
   poster.style.backgroundImage = 'url("' + url + '")'
   poster.setAttribute('role', 'img')
   poster.setAttribute('aria-label', descriptions[n])
@@ -162,7 +167,11 @@ function frame(now: number) {
   yaw += (desiredYaw - yaw) * follow
   pitch += (desiredPitch - pitch) * follow
   if (Math.abs(yaw - desiredYaw) + Math.abs(pitch - desiredPitch) > 0.0004) needsFrame = true
-  stage?.render(progress, yaw - glide * 0.24, pitch + glide * 0.082)
+  if (stage && !reduced && !overlay()) {
+    oceanSeconds += dt / 1000
+    needsFrame = true
+  }
+  stage?.render(progress, yaw - glide * 0.24, pitch + glide * 0.082, oceanSeconds)
   if (needsFrame) schedule()
 }
 function jump(n: number, write = true) {
@@ -383,15 +392,19 @@ function resize() {
   schedule()
 }
 window.addEventListener('resize', resize)
-canvas.addEventListener('webglcontextlost', (event) => {
+index.addEventListener('close', schedule)
+reader.addEventListener('close', schedule)
+function loseContext(event: Event) {
   event.preventDefault()
   backup(chapter)
   motion = undefined
   progress = chapter
+  stage?.sea.remove()
   stage = undefined
   root.classList.remove('moving')
   show(chapter)
-})
+}
+canvas.addEventListener('webglcontextlost', loseContext)
 canvas.addEventListener('webglcontextrestored', () => location.reload())
 
 async function init() {
@@ -404,7 +417,7 @@ async function init() {
   show(chapter)
   const gl =
     window.WebGL2RenderingContext &&
-    canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' })
+    canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' })
   if (!gl) {
     active = true
     backup(chapter)
@@ -414,11 +427,13 @@ async function init() {
     const { makeStage } = await import('./scene/stage')
     root.classList.remove('fallback')
     stage = makeStage(canvas)
+    stage.sea.addEventListener('webglcontextlost', loseContext)
     progress = chapter
     stage.render(chapter, 0, 0)
     if (chapter === 0 && !reduced) intro = performance.now()
   } catch (error) {
     console.warn('Using static ship views.', error)
+    root.querySelector('.studio canvas')?.remove()
     stage = undefined
     backup(chapter)
   }

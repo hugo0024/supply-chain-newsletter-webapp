@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { makeFinish } from './finish'
-import { makeShip } from './ship'
+import { makeShip, waterline } from './ship'
+import { makeOcean } from './ocean'
 import { makeContainer, featured } from './containers'
 
 const { lerp, smoothstep, degToRad } = T.MathUtils
@@ -59,7 +60,8 @@ function shadow(scene: T.Scene) {
 export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    // The geometry pass already does multisampling before the final full-screen pass.
+    antialias: false,
     alpha: true,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: drawStill,
@@ -69,6 +71,10 @@ export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
     camera = new T.PerspectiveCamera(27, 1, 0.2, 220)
   const key = studioLights(scene, renderer)
   const finish = makeFinish(renderer)
+  const sea = document.createElement('canvas')
+  sea.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
+  const ocean = makeOcean(sea, drawStill)
+  canvas.parentElement?.querySelector('.studio')?.append(sea)
   const { ship, stacks } = makeShip(scene)
   const { box, shipment, doors } = makeContainer(scene)
   const { pallet, hub, caliper, fasteners } = shipment
@@ -86,7 +92,9 @@ export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
     portrait = false,
     aspect = 1,
     dirty = true
-  let previous = -1
+  let previous = -1,
+    previousYaw = 0,
+    previousTilt = 0
   const view: View = { at: new T.Vector3(), heading: 0, pitch: 0, x: 0.5, y: 0.5, span: 55 }
 
   function resize() {
@@ -97,6 +105,7 @@ export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
     const ratio = Math.min(window.devicePixelRatio, portrait ? 2 : 1.65, Math.sqrt(3456000 / (w * h)))
     renderer.setPixelRatio(ratio)
     renderer.setSize(w, h, false)
+    ocean.resize(w, h)
     camera.aspect = aspect
     dirty = true
   }
@@ -122,15 +131,12 @@ export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
     ship.position.y = -24 * smoothstep(progress, 1.37, 1.93)
     ship.visible = progress < 1.95
     // The lens travels from a low bow view to broadside, then tracks the selected box.
-    const heroSpan = portrait ? Math.max(31.9, aspect * 48.2) : Math.max(48.3, 28.63 * aspect)
+    const heroSpan = portrait ? Math.max(35.4, aspect * 58.8) : Math.max(44.4, 30.7 * aspect)
     const broadSpan = portrait ? Math.max(46.5, aspect * 51) : Math.max(53, 32.9 * aspect)
     const faceSpan = portrait ? Math.max(3.65, aspect * 5.3) : Math.max(7.32, 3.75 * aspect)
-    view.heading = lerp(
-      lerp(lerp(portrait ? -0.987 : -0.735, -0.08, open), 0.919, select),
-      1.335,
-      inside,
-    )
-    view.pitch = lerp(lerp(lerp(portrait ? 0.295 : 0.186, 0.13, open), 0.243, select), 0.14, inside)
+    view.heading = lerp(lerp(lerp(portrait ? -0.924 : -0.8, -0.08, open), 0.919, select), 1.335, inside)
+    const heroAngle = portrait ? 0.47 : 0.326 - 0.057 * smoothstep(aspect, 1.26, 1.65)
+    view.pitch = lerp(lerp(lerp(heroAngle, 0.228, open), 0.243, select), 0.14, inside)
     const focus = smoothstep(progress, 1, 1.86)
     const zoom = smoothstep(progress, 1.13, 2)
     const portWidth = lerp(heroSpan, broadSpan, open)
@@ -144,11 +150,15 @@ export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
     view.at.x += inside * (1.73 + smoothstep(progress, 2.3, 3) * 1.04)
     view.at.y -= inside * 0.025
     view.x =
-      lerp(lerp(portrait ? 0.541 : 0.565, 0.515, open), portrait ? 0.475 : 0.707, select) -
+      lerp(lerp(portrait ? 0.531 : 0.558, 0.515, open), portrait ? 0.475 : 0.707, select) -
       inside * (portrait ? -0.126 : 0.024)
     view.y =
       lerp(
-        lerp(portrait ? 0.522 : 0.535, portrait ? 0.61 : 0.658, open),
+        lerp(
+          portrait ? 0.548 - 0.023 * smoothstep(aspect, 0.6, 0.83) : 0.539,
+          portrait ? 0.61 : 0.658,
+          open,
+        ),
         portrait ? 0.642 : 0.52,
         select,
       ) +
@@ -167,7 +177,8 @@ export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
     const scale = lerp(1, 0.085, near)
     ground.position.set(view.at.x, (box.position.y - 0.391) * near - 0.009, view.at.z)
     ground.scale.setScalar(scale)
-    const alpha = 1 - smoothstep(progress, 1.12, 1.43) + near
+    const alpha = near
+    ground.visible = contact.visible = near > 0
     ground.material.opacity = 0.47 * alpha
     contact.position.set(lerp(0, view.at.x, near), ground.position.y + 0.006, view.at.z)
     contact.scale.set(
@@ -190,7 +201,17 @@ export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
     dirty = false
   }
 
-  function render(progress: number, yaw: number, tilt: number) {
+  function render(progress: number, yaw: number, tilt: number, seconds = 0) {
+    if (
+      !dirty &&
+      previous === progress &&
+      Math.abs(yaw - previousYaw) + Math.abs(tilt - previousTilt) < 0.00006
+    ) {
+      ocean.draw(camera, waterline + ship.position.y, progress, seconds, false)
+      return
+    }
+    previousYaw = yaw
+    previousTilt = tilt
     if (previous !== progress || dirty) pose(progress)
     const angle = view.heading + yaw,
       elevation = view.pitch + tilt
@@ -202,7 +223,9 @@ export function makeStage(canvas: HTMLCanvasElement, drawStill = false) {
     camera.near = Math.min(1, distance * 0.048)
     camera.far = distance + 86
     camera.setViewOffset(w, h, (0.5 - view.x) * w, (0.5 - view.y) * h, w, h)
+    camera.updateMatrixWorld()
+    ocean.draw(camera, waterline + ship.position.y, progress, seconds, true)
     finish(scene, camera)
   }
-  return { render, resize }
+  return { render, resize, sea }
 }
