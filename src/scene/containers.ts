@@ -1,0 +1,196 @@
+import * as T from 'three'
+import {
+  Assembly,
+  type Point,
+  group,
+  clay,
+  cool,
+  pewter,
+  glass,
+  ink,
+  orange,
+  pearl,
+  decal,
+} from './model'
+import { makeCargo } from './cargo'
+
+const length = 3.64,
+  height = 0.78,
+  beam = 0.738
+const L = length / 2,
+  H = height / 2,
+  B = beam / 2
+const pitch = 3.723
+const location = (bay: number, row: number, tier: number): Point => [
+  -14.02 + bay * pitch,
+  4.102 + H + tier * (height + 0.023),
+  row * (beam + 0.032),
+]
+export const featured = location(4, 4, 2)
+
+function crates() {
+  const body = new Assembly()
+  body.box([0, 0, 0], [length - 0.02, height - 0.035, beam - 0.035], clay)
+  for (const dir of [-1, 1]) {
+    body.box([0, H - 0.023, dir * (B - 0.017)], [length, 0.046, 0.034], pearl)
+    body.box([0, -H + 0.023, dir * (B - 0.017)], [length, 0.046, 0.034], cool)
+    body.box([dir * (L - 0.021), 0, 0], [0.042, height, beam - 0.015], clay)
+    body.box([dir * (L + 0.003), 0, 0], [0.012, 0.64, 0.65], cool)
+    for (let i = -2; i <= 2; i++) body.box([dir * (L + 0.01), 0, i * 0.132], [0.014, 0.65, 0.023], pearl)
+    for (let k = -1; k <= 1; k++) body.box([dir * (L + 0.016), k * 0.21, 0], [0.008, 0.035, 0.66], clay)
+  }
+  const ribs = new Assembly()
+  for (let i = 0; i < 31; i++)
+    ribs.box([(i - 15) * 0.113, 0, B - 0.013], [0.057, height - 0.102, 0.026], pearl)
+  for (const s of [-1, 1]) ribs.box([s * (L - 0.034), 0, B - 0.013], [0.068, height, 0.028], pearl)
+  const roof = new Assembly()
+  for (let i = -15; i <= 15; i++) roof.box([i * 0.11, H - 0.012, 0], [0.054, 0.02, beam - 0.145], pearl)
+  return [body.geometry(), ribs.geometry(), roof.geometry()]
+}
+function instance(parent: T.Group, geo: T.BufferGeometry, mat: T.Material, locations: Point[]) {
+  const mesh = new T.InstancedMesh(geo, mat, locations.length)
+  const m = new T.Matrix4()
+  locations.forEach((v, i) => {
+    mesh.setMatrixAt(i, m.makeTranslation(...v))
+    const brightness = 0.94 + 0.058 * Math.cos(4.2 * i + v[0])
+    mesh.setColorAt(i, new T.Color(brightness, brightness, brightness))
+  })
+  mesh.castShadow = mesh.receiveShadow = true
+  parent.add(mesh)
+}
+export function makeStacks(ship: T.Group) {
+  const [sides, ribs, tops] = crates()
+  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.83 })
+  const tierGroups: T.Group[] = []
+  const feet = new Assembly()
+  for (let tier = 0; tier < 3; tier++) {
+    const layer = group(ship, 0, 0, 0)
+    tierGroups.push(layer)
+    for (let bay = 0; bay <= 8; bay++) {
+      const stack: Point[] = [],
+        outer: Point[] = [],
+        roofs: Point[] = []
+      const bayRoot = group(layer, 0, 0, 0)
+      const end = bay === 8,
+        n = bay === 0 || end ? 3 : 4
+      if (!tier) {
+        const [x] = location(bay, 0, 0)
+        feet.box([x, 4.008, 0], [3.68, 0.175, n * 1.54 + 0.84], pewter)
+        feet.box([x, 4.099, 0], [3.68, 0.033, n * 1.54 + 0.86], clay)
+      }
+      if ((end || bay === 0) && tier === 2) continue
+      for (let row = -n; row <= n; row++) {
+        if (tier === 2 && bay === 4 && row === 4) continue
+        const at = location(bay, row, tier)
+        stack.push(at)
+        if (row === n || (tier === 2 && bay === 4 && row === 3)) outer.push(at)
+        if (tier === 2 || ((bay === 0 || end) && tier === 1)) roofs.push(at)
+      }
+      instance(bayRoot, sides, mat, stack)
+      instance(bayRoot, ribs, mat, outer)
+      if (roofs.length) instance(bayRoot, tops, mat, roofs)
+    }
+  }
+  feet.mount(ship)
+  return tierGroups
+}
+
+export function makeContainer(scene: T.Scene) {
+  const box = group(scene, ...featured)
+  const body = new Assembly()
+  const paprika = '#df4215'
+  for (const sign of [-1, 1]) {
+    body.box([0, sign * (H - 0.022), 0], [length, 0.036, beam - 0.016], sign > 0 ? orange : paprika)
+    body.box([0, 0, sign * (B - 0.026)], [length - 0.02, height - 0.052, 0.027], paprika)
+    for (let j = -16; j <= 16; j++) {
+      body.box([j * 0.104, 0, sign * (B - 0.013)], [0.06, height - 0.091, 0.022], orange)
+      body.box([j * 0.104, 0, sign * (B - 0.043)], [0.041, height - 0.091, 0.012], '#a0370f')
+    }
+    for (const dy of [-1, 1]) {
+      body.box([0, dy * (H - 0.019), sign * (B - 0.015)], [length, 0.038, 0.03], orange)
+      body.box([dy * (L - 0.02), 0, sign * (B - 0.014)], [0.04, height, 0.028], orange)
+      body.box([dy * (L - 0.016), 0, sign * (B - 0.045)], [0.021, height - 0.051, 0.017], paprika)
+      for (const top of [-1, 1]) {
+        body.box(
+          [dy * (L - 0.022), top * (H - 0.02), sign * (B - 0.019)],
+          [0.046, 0.043, 0.045],
+          paprika,
+        )
+        body.box([dy * (L - 0.023), top * (H - 0.02), sign * (B + 0.004)], [0.022, 0.013, 0.001], glass)
+      }
+    }
+  }
+  for (let j = -14; j <= 14; j++) {
+    body.box([j * 0.118, H - 0.004, 0], [0.067, 0.008, 0.59], orange)
+    body.box([j * 0.118, -H + 0.041, 0], [0.116, 0.01, 0.659], '#714f3d')
+  }
+  body.box([-L + 0.02, 0, 0], [0.04, height - 0.02, beam - 0.02], orange)
+  body.mount(box, 0.63, 0.07)
+  decal(box, [1.94, 0.366], [-0.15, 0, B + 0.001], (g, w, h) => {
+    g.fillStyle = '#fff8eb'
+    g.font = '700 147px Arial'
+    g.textAlign = 'center'
+    g.fillText('Yusen Logistics', w / 2, h * 0.726, w * 0.997)
+  })
+  decal(box, [0.24, 0.095], [1.6, 0.244, B + 0.002], (g, w) => {
+    g.fillStyle = '#fffae6'
+    g.font = 'bold 119px monospace'
+    g.fillText('YLSU  130126', 5, 131, w - 10)
+    g.fillText('42G1', 5, 298)
+  })
+  const doors = [-1, 1].map((s) => {
+    const hinge = group(box, L, 0, s * (B - 0.022))
+    const panel = group(hinge, 0, 0, (-s * (B - 0.022)) / 2)
+    const d = new Assembly()
+    d.box([0, 0, 0], [0.026, 0.696, 0.342], paprika)
+    for (let j = -2; j <= 2; j++) d.box([0.012, j * 0.124, 0], [0.021, 0.085, 0.329], orange)
+    for (let i = -2; i <= 2; i++) {
+      d.box([-0.013, 0.126 * i, 0], [0.015, 0.069, 0.283], orange)
+    }
+    for (const side of [-1, 1]) {
+      d.box([-0.018, 0, side * 0.154], [0.019, 0.692, 0.031], orange)
+      d.box([-0.018, side * 0.323, 0], [0.019, 0.052, 0.332], orange)
+      d.box([0.018, 0, side * 0.154], [0.019, 0.692, 0.031], orange)
+      d.box([0.018, side * 0.323, 0], [0.019, 0.052, 0.332], orange)
+      const z = 0.104 * side
+      d.rod([0.034, -0.341, z], [0.034, 0.341, z], 0.009, cool)
+      for (let j = -1; j <= 1; j++) {
+        d.box([0.036, 0.247 * j, z], [0.016, 0.023, 0.054], pewter)
+        d.box([0.046, 0.247 * j, z], [0.009, 0.027, 0.013], clay)
+      }
+      d.rod([0.05, -0.15, z], [0.05, -0.15, z * 0.23], 0.009, glass)
+      d.box([0.046, -0.15, z * 0.66], [0.014, 0.042, 0.013], cool)
+    }
+    for (const y of [-0.28, -0.1, 0.1, 0.28]) {
+      d.box([0.018, y, s * 0.151], [0.034, 0.033, 0.09], cool)
+      d.rod([0.024, y - 0.024, s * 0.169], [0.024, y + 0.024, s * 0.169], 0.016, pewter)
+    }
+    if (s === 1) {
+      decal(
+        panel,
+        [0.158, 0.182],
+        [0.026, 0.136, 0],
+        (g, w) => {
+          g.fillStyle = '#fff4e2'
+          g.font = 'bold 142px monospace'
+          g.fillText('YLSU 130126', 5, 162, w - 10)
+          g.fillText('42G1', 5, 336)
+          g.font = 'bold 84px monospace'
+          ;[
+            'MAX GR.  30 480 KG',
+            'TARE      3 750 KG',
+            'NET      26 730 KG',
+            'CU. CAP.  67.7 M³',
+          ].forEach((s, i) => g.fillText(s, 5, 611 + 112 * i, w - 10))
+        },
+        Math.PI / 2,
+      )
+    } else {
+      d.box([0.026, -0.233, 0], [0.01, 0.067, 0.127], ink)
+    }
+    d.mount(panel, 0.57, 0.16)
+    return { hinge, s }
+  })
+  const shipment = makeCargo(box, L)
+  return { box, doors, shipment }
+}
