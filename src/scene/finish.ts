@@ -2,7 +2,7 @@ import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
 // Screen-space contact occlusion. The depth differences between the container
-// corrugations, rails and superstructure give the unpainted model its fine relief.
+// corrugations, rails and superstructure give the model its fine relief.
 export function makeFinish(renderer: T.WebGLRenderer) {
   const target = new T.WebGLRenderTarget(1, 1, {
     samples: Math.min(4, renderer.capabilities.maxSamples),
@@ -16,6 +16,7 @@ export function makeFinish(renderer: T.WebGLRenderer) {
     pixel: { value: new T.Vector2() },
     frustum: { value: new T.Vector2() },
     lensHeight: { value: 1 },
+    horizon: { value: new T.Vector2() },
   }
   const quad = new FullScreenQuad(
     new T.ShaderMaterial({
@@ -28,7 +29,7 @@ export function makeFinish(renderer: T.WebGLRenderer) {
     `,
       fragmentShader: `
       uniform sampler2D image, depth;
-      uniform vec2 pixel, frustum;
+      uniform vec2 pixel, frustum, horizon;
       uniform float lensHeight;
       varying vec2 coord;
       float distanceAt(vec2 uv) {
@@ -62,8 +63,12 @@ export function makeFinish(renderer: T.WebGLRenderer) {
           float shade=ao(coord,z);
           base *= pow(max(.01,1.-shade),1.52);
           base *= mix(vec3(.85,.94,1.05),vec3(1.02,1.,.978),smoothstep(.14,.86,base.g));
+          // Blend the distant superstructure into the same haze as the sea.
+          float mist = smoothstep(horizon.x, horizon.y, z);
+          base = mix(base,vec3(.002,.011,.027),mist);
+          c.a *= 1. - mist * smoothstep(.5,.67,coord.y);
         }
-        else {base=vec3(.003,.008,.015);}
+        else {base=vec3(.003,.008,.015); c.a*=smoothstep(10.,22.,horizon.x);}
         gl_FragColor=sRGBTransferOETF(vec4(base,c.a));
         gl_FragColor.rgb*=c.a;
       }
@@ -71,11 +76,12 @@ export function makeFinish(renderer: T.WebGLRenderer) {
     }),
   )
   const dim = new T.Vector2()
-  return (scene: T.Scene, camera: T.PerspectiveCamera) => {
+  return (scene: T.Scene, camera: T.PerspectiveCamera, hazeStart: number, hazeEnd: number) => {
     renderer.getDrawingBufferSize(dim)
     target.setSize(dim.x, dim.y)
     uniforms.pixel.value.set(1 / dim.x, 1 / dim.y)
     uniforms.frustum.value.set(camera.near, camera.far)
+    uniforms.horizon.value.set(hazeStart, hazeEnd)
     uniforms.lensHeight.value = 2 / camera.projectionMatrix.elements[5]
     renderer.setRenderTarget(target)
     renderer.render(scene, camera)

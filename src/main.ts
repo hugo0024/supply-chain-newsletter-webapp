@@ -46,9 +46,9 @@ const overlay = () => index.open || reader.open
 const portrait = () => innerWidth / innerHeight <= 1.05 || (innerWidth < 761 && innerHeight > 540)
 const descriptions = [
   'Navy container ship with multicolored cargo and a foaming wake on blue water.',
-  'A broadside view of the ship with the containers separated into three tiers.',
-  'A single orange container lifted from the deck.',
-  'The open container reveals a model brake assembly. The cargo is illustrative.',
+  'Looking down the deck toward an orange container in the outer row.',
+  'Close-up of the locking bars and twin doors of the orange container on deck.',
+  `The open container reveals ${issue.outcome.amount} in savings on expedited shipments.`,
 ]
 function title() {
   const headline = $('h1')
@@ -167,7 +167,7 @@ function frame(now: number) {
   yaw += (desiredYaw - yaw) * follow
   pitch += (desiredPitch - pitch) * follow
   if (Math.abs(yaw - desiredYaw) + Math.abs(pitch - desiredPitch) > 0.0004) needsFrame = true
-  if (stage && !reduced && !overlay()) {
+  if (stage && progress < 3 && !reduced && !overlay()) {
     oceanSeconds += dt / 1000
     needsFrame = true
   }
@@ -177,7 +177,13 @@ function frame(now: number) {
 function jump(n: number, write = true) {
   if (n === chapter || n < 0 || n >= chapters.length || !Number.isInteger(n)) return
   const from = progress
-  intro = 0
+  if (intro) {
+    // Carry the opening angle into a swipe made before the cover settles.
+    const glide = (1 - clamp((performance.now() - intro) / 1960)) ** 3
+    yaw -= glide * 0.24
+    pitch += glide * 0.082
+    intro = 0
+  }
   desiredPitch = desiredYaw = 0
   dragging = false
   root.classList.remove('dragging')
@@ -210,7 +216,7 @@ function jump(n: number, write = true) {
       from,
       to: n,
       start: performance.now(),
-      duration: length > 1.15 ? 1000 + length * 635 : Math.max(from, n) > 1 ? 1730 : 1480,
+      duration: length > 1.15 ? 1000 + length * 835 : Math.max(from, n) > 2 ? 2250 : 1950,
     }
   }
   schedule()
@@ -317,9 +323,10 @@ root.addEventListener(
 
 let startPoint: { x: number; y: number; id: number; object: boolean } | undefined
 function onModel(x: number, y: number) {
-  const center = portrait() ? [0.522, 0.6, 0.636, 0.62][chapter] : [0.54, 0.69, 0.52, 0.53][chapter]
+  const center = portrait() ? [0.522, 0.627, 0.65, 0.65][chapter] : [0.54, 0.657, 0.52, 0.52][chapter]
   const left = portrait() ? 0.04 : [0.105, 0.07, 0.48, 0.47][chapter]
-  return x > left && x < 0.93 && Math.abs(y - center) < (portrait() ? 0.149 : 0.204)
+  const extent = chapter >= 2 ? (portrait() ? 0.17 : 0.31) : portrait() ? 0.149 : 0.204
+  return x > left && x < 0.93 && Math.abs(y - center) < extent
 }
 root.addEventListener('pointerdown', (e) => {
   if (

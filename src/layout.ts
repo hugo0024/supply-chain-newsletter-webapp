@@ -46,8 +46,7 @@ export function mount(target: HTMLElement) {
       <article id="result" class="chapter" aria-label="The result" inert>
         <div class="copy">
           ${kicker('The result  /  ' + issue.customer.industry)}
-          <h2 class="saving"><span class="crop"><span>${e(issue.outcome.amount)}</span></span></h2>
-          <div class="caption">${e(issue.outcome.label)}</div>
+          <h2>${lines(issue.outcome.title)}</h2>
           <p>${e(issue.outcome.summary)}</p>
           ${read('How it worked')}
         </div>

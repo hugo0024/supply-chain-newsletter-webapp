@@ -207,6 +207,6 @@ export function makeShip(scene: T.Scene) {
   buildHull(ship, core)
   bridge(ship, core)
   core.mount(ship)
-  const stacks = makeStacks(ship)
-  return { ship, stacks }
+  makeStacks(ship)
+  return ship
 }

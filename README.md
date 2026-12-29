@@ -2,7 +2,7 @@
 
 # Supply Chain Weekly
 
-Yusen Logistics’ sample newsletter pairs a market update with a customer story. One continuous Three.js scene follows a container from the ship to its cargo.
+Yusen Logistics’ sample newsletter pairs a market update with a customer story. The camera flies over the bow, follows the orange container along the deck and passes through its doors to reveal the savings figure in 3D.
 
 The `voyage` branch adds a navy hull, colored cargo and a moving sea to the same issue as `main`. Both versions keep operator branding off the vessel. The water in [src/scene/ocean.ts](src/scene/ocean.ts) shares the ship camera and can animate independently of the model. The still views in [src/fallback](src/fallback) pair a transparent ship with its matching sea for browsers without WebGL 2.
 
@@ -27,7 +27,7 @@ npm run dev
 4. Run the local site and check the four chapters in a wide window and a narrow one. Open each article, check its credit and confirm that the cover and closing figures agree.
 5. Run `npm run build`. Copy the standalone file to a dated location if you want to keep the previous issue. Each build replaces the contents of `dist/`.
 
-This edition uses hand-edited content. The four scene positions and title design stay fixed between issues. An industry change may call for a different object in [src/scene/cargo.ts](src/scene/cargo.ts), an updated text description in [src/main.ts](src/main.ts) and new chapter stills in [src/fallback](src/fallback).
+The 3D characters in [src/scene/result.ts](src/scene/result.ts) use `outcome.amount` from the issue. When the amount changes, open `/scripts/result-stills.html` on the local development server and save both downloads in [src/fallback](src/fallback) before building. This keeps the figure up to date for readers without WebGL 2. The export page is only for local development.
 
 ## Explore the scene
 
@@ -38,7 +38,7 @@ The browser uses WebGL 2 when available. Otherwise it shows a rendered view for 
 ## Sample sources
 
 - The Singapore figures come from the [Maritime and Port Authority of Singapore’s 13 January 2026 report](https://www.mpa.gov.sg/media-centre/details/singapore-posts-record-port-performance-in-2025-and-develops-future-readiness-through-industry-collaborations-for-2026).
-- The logo and automotive case come from the supplied Yusen Logistics FY25 SCS deck. Slide 30 describes 30 factories and more than US$1 million saved on expedited shipments. The brake assembly is an illustrative choice. The deck leaves the specific component unnamed.
+- The logo and automotive case come from the supplied Yusen Logistics FY25 SCS deck. Slide 30 describes 30 factories and more than US$1 million saved on expedited shipments.
 - [Chawan](https://chawanset.com/) informed the typography and camera transitions. The model and animation were built for this project using the supplied white ship image as a visual reference.
 - The project-local [browser automation skill](.agents/skills/browser-automation/SKILL.md) comes from [zhaoxuya520/reverse-skill](https://github.com/zhaoxuya520/reverse-skill/tree/b972ad0e90f26d8f044828f004da22a4a585da12). The application has no runtime dependency on it.
 

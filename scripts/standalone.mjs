@@ -23,10 +23,12 @@ const styles = files
 if (!js || !styles || js.imports.length || js.dynamicImports.length)
   throw Error('Expected one self-contained app bundle')
 const notices = await Promise.all(
-  ['three', '@fontsource-variable/inter', '@fontsource/ibm-plex-mono'].map(async (name) => {
-    const license = await readFile('node_modules/' + name + '/LICENSE', 'utf8')
-    return name + '\n\n' + license
-  }),
+  ['three', 'three/examples/fonts', '@fontsource-variable/inter', '@fontsource/ibm-plex-mono'].map(
+    async (name) => {
+      const license = await readFile('node_modules/' + name + '/LICENSE', 'utf8')
+      return name + '\n\n' + license
+    },
+  ),
 )
 const credits = notices.join('\n\n')
 const icon = await readFile('public/hatch.svg', 'base64')

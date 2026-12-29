@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Export newsletter result</title>
+  <style>
+    body { background: #061629; color: white; font: 16px system-ui; margin: 5vw }
+    a { display: inline-block; margin-right: 2rem; color: inherit }
+    canvas { display: block; max-width: 85vw; height: auto; margin-top: 2rem }
+  </style>
+  <h1>Result stills</h1>
+  <p>Save both files in <code>src/fallback/</code> before building the issue.</p>
+  <script type="module">
+    import { makeStage } from '../src/scene/stage.ts'
+
+    // Include space around the figure for cropping between aspect ratios.
+    for (const [name, width, height, zoom] of [['wide', 1800, 1200, 0.82], ['narrow', 840, 1500, 0.84]]) {
+      const link = document.body.appendChild(document.createElement('a'))
+      const canvas = document.body.appendChild(document.createElement('canvas'))
+      canvas.style.cssText = 'max-width:none;width:' + width + 'px;height:' + height + 'px'
+      const stage = makeStage(canvas, true, zoom)
+      stage.render(3, 0, 0)
+      link.href = canvas.toDataURL('image/webp', 0.94)
+      link.download = name + '-3.webp'
+      link.textContent = 'Download ' + link.download
+      canvas.removeAttribute('style')
+    }
+  </script>
+</html>

@@ -71,7 +71,7 @@ export const issue = {
   },
   outcome: {
     amount: '$1M+',
-    label: 'saved on expedited shipments',
+    title: 'Savings on\nurgent freight',
     summary: 'Yusen helped planners see which parts were in stock and which were still on the way.',
     article: {
       heading: 'Over US$1 million saved on expedited freight',
